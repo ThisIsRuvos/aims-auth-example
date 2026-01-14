@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AIMS Authentication Example
 
 
@@ -91,3 +92,287 @@ For open source projects, say how it is licensed.
 
 ## Project status
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+=======
+# AIMS Auth Example
+
+A proof-of-concept TypeScript application demonstrating FusionAuth OIDC authentication using the authorization code flow with httpOnly session cookies.
+
+## Architecture
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   React + Vite  │────▶│   Express.js    │────▶│   FusionAuth    │
+│    Frontend     │◀────│    Backend      │◀────│      IdP        │
+└─────────────────┘     └─────────────────┘     └─────────────────┘
+```
+
+- **Frontend**: React + Vite + React Router with protected routes
+- **Backend**: Express.js serves frontend app and handles authentication 
+- **Auth**: FusionAuth as the OIDC IdP
+
+## FusionAuth Concepts
+
+If you're coming from Auth0, Okta, Keycloak, or similar IdPs, here's what you need to know about FusionAuth's mental model:
+
+### Core Terminology Mapping
+
+| Other IdPs | FusionAuth | Notes |
+|------------|------------|-------|
+| Realm / Organization | **Tenant** | Isolated user pools with separate config. This project creates a `dev` tenant. |
+| OAuth Client / App Registration | **Application** | Where you configure OAuth settings, redirect URIs, grants, etc. |
+| User Assignment / App Access | **Registration** | The explicit link between a User and an Application—users must be *registered* to an app to authenticate. |
+| Rules / Actions / Mappers | **Lambdas** | JavaScript functions to customize tokens, reconcile external IdP users, etc. |
+| Custom Attributes / User Metadata | **user.data** or **registration.data** | Unstructured JSON. Registration data is app-scoped; user data is global. |
+
+### Key Concepts in Depth
+
+**Tenants**
+FusionAuth is multi-tenant by design. Each tenant has completely isolated users, applications, and configuration. Cross-tenant SSO is possible but opt-in. In this example, we create a separate `dev` tenant rather than using the default tenant—a best practice to avoid polluting the FusionAuth admin space.
+
+**Applications vs Registrations**
+This is the biggest conceptual difference from most IdPs:
+- An **Application** is the OAuth client configuration (client ID, secret, redirect URIs)
+- A **Registration** is a user's *membership* in that application, including app-specific roles and custom data
+
+Users without a registration for your application will be rejected at login (when `requireRegistration: true`). This gives you fine-grained control—a user can exist in FusionAuth but not have access to your specific app.
+
+```
+User (global identity)
+  └── Registration (per-application)
+        ├── roles: ["admin", "editor"]
+        └── data: { jurisdiction_id: "CA" }
+```
+
+**Lambdas (Token Customization)**
+Lambdas are JavaScript functions that run at specific points in the auth lifecycle. This project uses a `JWTPopulate` lambda to add custom claims:
+
+```javascript
+function populate(jwt, user, registration) {
+  jwt.jurisdiction_id = registration.data.jurisdiction_id;
+  jwt.username = user.username;
+  delete jwt.preferred_username;
+}
+```
+
+Lambda types include: `JWTPopulate`, `OpenIDReconcile`, `SAMLv2Reconcile`, `AppleReconcile`, etc.
+
+**Kickstart (Infrastructure as Code)**
+Kickstart is FusionAuth's declarative provisioning system. The `kickstart.json` file in this project bootstraps:
+- API keys
+- Tenants
+- Applications with OAuth configuration
+- Custom form fields
+- Lambdas
+- Test users with registrations
+
+This runs automatically on first startup when `FUSIONAUTH_APP_KICKSTART_FILE` is set. Think of it as a migration that only runs once on an empty database.
+
+### Implementation Notes
+
+**OIDC Discovery**
+FusionAuth fully supports OIDC discovery at `/.well-known/openid-configuration`. This project uses the `openid-client` library which auto-configures from the issuer URL—no manual endpoint configuration needed.
+
+**Internal vs External Issuer URLs**
+When running in Docker, the backend talks to FusionAuth via the internal Docker network (`http://fusionauth:9011`), but redirect URLs sent to the browser must use the external URL (`http://localhost:9011`). See `FUSIONAUTH_ISSUER` vs `FUSIONAUTH_INTERNAL_ISSUER` in the config.
+
+**Session vs Token Storage**
+This implementation stores user claims in a server-side session (httpOnly cookie) rather than exposing tokens to the client. The access token could alternatively be stored for API-to-API calls or refresh token rotation.
+
+**Self-Registration**
+Self-registration is disabled in this example (`registrationConfiguration.enabled: false`). Users must be pre-created with registrations via the Admin UI, API, or Kickstart. Enable this for consumer-facing apps where users sign themselves up.
+
+### Admin UI Quick Reference
+
+FusionAuth's admin UI is available at your issuer URL (default: `http://localhost:9011`). Key locations:
+
+- **Applications**: Settings → Applications (OAuth config, lambdas, JWT settings)
+- **Users**: Users → [search] → Manage (see registrations per user)
+- **Registrations**: Users → [user] → Registrations tab (app-specific data/roles)
+- **Lambdas**: Customizations → Lambdas
+- **API Keys**: Settings → API Keys
+- **Themes**: Customizations → Themes (login page styling)
+
+### FusionAuth Client Libraries
+
+This project uses standard OIDC (`openid-client`) rather than FusionAuth-specific SDKs. FusionAuth also provides:
+- **@fusionauth/typescript-client**: Full API client for user management, admin operations
+- **@fusionauth/react-sdk**: React hooks for client-side auth (alternative approach)
+
+The OIDC approach shown here is portable and recommended when you only need authentication, not user management.
+
+## Features
+
+- Authorization code flow with PKCE-ready implementation
+- Secure httpOnly session cookies (`auth-session`)
+- Protected client-side routes with React Router
+- State and nonce verification for CSRF protection
+- Automatic session management
+
+## Prerequisites
+
+- Node.js 18+ 
+- A running FusionAuth instance
+- A FusionAuth Application configured for OIDC
+
+## FusionAuth Configuration
+
+1. **Create an Application** in FusionAuth:
+   - Navigate to Applications → Add
+   - Set a name for your application
+
+2. **Configure OAuth Settings**:
+   - **Authorized redirect URLs**: `http://localhost:3000/api/auth/callback`
+   - **Authorized request origin URLs**: `http://localhost:3000`
+   - **Logout URL**: `http://localhost:3000`
+   - **Enabled grants**: Authorization Code
+
+3. **Note your credentials**:
+   - Client ID (from the Application details)
+   - Client Secret (from the Application's OAuth tab)
+   - Issuer URL (your FusionAuth URL, e.g., `http://localhost:9011`)
+
+## Setup
+
+### 1. Clone and install dependencies
+
+```bash
+# Install backend dependencies
+cd backend
+npm install
+
+# Install frontend dependencies
+cd ../frontend
+npm install
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file in the `backend` directory:
+
+```env
+FUSIONAUTH_ISSUER=http://localhost:9011
+FUSIONAUTH_CLIENT_ID=your-client-id
+FUSIONAUTH_CLIENT_SECRET=your-client-secret
+CALLBACK_URL=http://localhost:3000/api/auth/callback
+SESSION_SECRET=your-session-secret-change-in-production
+FRONTEND_URL=http://localhost:3000
+PORT=3000
+```
+
+### 3. Run in development mode
+
+Start both servers in separate terminals:
+
+```bash
+# Terminal 1 - Backend (port 3000)
+cd backend
+npm run dev
+
+# Terminal 2 - Frontend (port 5173)
+cd frontend
+npm run dev
+```
+
+Access the app at `http://localhost:5173` (Vite dev server proxies API requests to backend).
+
+### 4. Run in production mode
+
+```bash
+# Build frontend
+cd frontend
+npm run build
+
+# Start backend (serves built frontend)
+cd ../backend
+npm run build
+npm start
+```
+
+Access the app at `http://localhost:3000`.
+
+## API Routes
+
+| Route | Method | Description |
+|-------|--------|-------------|
+| `/api/login` | GET | Redirects to FusionAuth login |
+| `/api/auth/callback` | GET | OIDC callback - exchanges code for tokens, creates session |
+| `/api/logout` | GET | Clears session and redirects to FusionAuth logout |
+| `/api/user` | GET | Returns current user object or `null` |
+
+## User Management
+
+### Adding Users via Script
+
+Since self-registration is disabled, users must be created via the Admin UI, API, or the provided script.
+
+**Using the add-user script:**
+
+```bash
+# Make script executable (first time only)
+chmod +x scripts/add-user.sh
+
+# Interactive mode (prompts for all fields)
+./scripts/add-user.sh
+
+# Or provide all arguments at once
+./scripts/add-user.sh email@example.com username "Full Name" password CA
+
+# With custom user ID (optional)
+./scripts/add-user.sh email@example.com username "Full Name" password CA <user-id>
+```
+
+**Required environment variables** (set in `backend/.env` or export):
+- `FUSIONAUTH_API_KEY` - API key from FusionAuth Admin UI (Settings → API Keys)
+- `FUSIONAUTH_ISSUER` - FusionAuth URL (default: `http://localhost:9011`)
+- `FUSIONAUTH_TENANT_ID` - Tenant ID (default: `20c781a8-8244-422b-ab76-0dd78a9f0876` for dev tenant)
+- `FUSIONAUTH_APPLICATION_ID` - Application ID (default: `3f42e83b-175f-4dd7-948a-6e723cb1ad66`)
+
+The script will:
+1. Create a user in FusionAuth
+2. Register the user to the application with the specified `jurisdiction_id`
+3. Make the user ready to authenticate
+
+**Note:** The script reads from `backend/.env` automatically if present. You can also export variables directly:
+```bash
+export FUSIONAUTH_API_KEY="your-api-key-here"
+./scripts/add-user.sh
+```
+
+## Project Structure
+
+```
+aims-auth-example/
+├── backend/
+│   ├── src/
+│   │   ├── index.ts           # Express server entry point
+│   │   ├── config.ts          # Environment configuration
+│   │   ├── routes/
+│   │   │   └── auth.ts        # Authentication routes
+│   │   └── middleware/
+│   │       └── session.ts     # Session middleware
+│   ├── package.json
+│   └── tsconfig.json
+├── frontend/
+│   ├── src/
+│   │   ├── main.tsx           # React entry point
+│   │   ├── App.tsx            # Router configuration
+│   │   ├── pages/
+│   │   │   ├── Landing.tsx    # Public landing page
+│   │   │   └── Dashboard.tsx  # Protected dashboard
+│   │   ├── components/
+│   │   │   └── ProtectedRoute.tsx
+│   │   └── hooks/
+│   │       └── useAuth.ts     # Authentication hook
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.ts
+├── scripts/
+│   └── add-user.sh      # Script to add new FusionAuth users
+└── README.md
+```
+
+## License
+
+MIT
+
+>>>>>>> e784036 (Initial example auth setup)

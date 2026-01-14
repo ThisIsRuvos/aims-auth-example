@@ -1,0 +1,10 @@
+**/.DS_Store
+.env
+.vscode
+**/node_modules
+/tmp
+/volume
+/tmp_build
+**/app-client
+**/dist
+**.tsbuildinfo

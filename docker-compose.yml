@@ -1,0 +1,17 @@
+include:
+  - path: ./fusionauth/docker-compose.yml
+
+services:
+  aims-auth-example:
+    build:
+      context: ./backend
+    stdin_open: true
+    ports:
+      - 3000:3000
+    volumes:
+      - ./backend/:/app
+      - aims_auth_example_data:/app/node_modules
+
+
+volumes:
+  aims_auth_example_data:
