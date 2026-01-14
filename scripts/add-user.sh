@@ -12,11 +12,6 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-# Load environment variables from backend/.env if it exists
-if [ -f "backend/.env" ]; then
-  export $(grep -v '^#' backend/.env | xargs)
-fi
-
 # Configuration with defaults
 FUSIONAUTH_ISSUER="${FUSIONAUTH_ISSUER:-http://localhost:9011}"
 FUSIONAUTH_API_KEY="${FUSIONAUTH_API_KEY:-4737ea8520bd454caabb7cb3d36e14bc1832c0d3f70a4189b82598670f11b1bd}"

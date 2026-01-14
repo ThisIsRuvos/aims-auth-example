@@ -301,9 +301,18 @@ Access the app at `http://localhost:3000`.
 
 ## User Management
 
+### Startup User Creation
+
+The `./fusionauth/kickstart/kickstart.json` file sets up 5 users on the initial start up.
+
+- 1 admin user (admin@example.com)
+- 4 application users
+
 ### Adding Users via Script
 
 Since self-registration is disabled, users must be created via the Admin UI, API, or the provided script.
+
+Due to licensing limitations for local development, it is easiest to create additional users 
 
 **Using the add-user script:**
 
@@ -321,7 +330,7 @@ chmod +x scripts/add-user.sh
 ./scripts/add-user.sh email@example.com username "Full Name" password CA <user-id>
 ```
 
-**Required environment variables** (set in `backend/.env` or export):
+**Required environment variables** (use defaults from script or export):
 - `FUSIONAUTH_API_KEY` - API key from FusionAuth Admin UI (Settings → API Keys)
 - `FUSIONAUTH_ISSUER` - FusionAuth URL (default: `http://localhost:9011`)
 - `FUSIONAUTH_TENANT_ID` - Tenant ID (default: `20c781a8-8244-422b-ab76-0dd78a9f0876` for dev tenant)
@@ -332,7 +341,7 @@ The script will:
 2. Register the user to the application with the specified `jurisdiction_id`
 3. Make the user ready to authenticate
 
-**Note:** The script reads from `backend/.env` automatically if present. You can also export variables directly:
+**Note:** You can export variables directly:
 ```bash
 export FUSIONAUTH_API_KEY="your-api-key-here"
 ./scripts/add-user.sh
@@ -370,9 +379,12 @@ aims-auth-example/
 │   └── add-user.sh      # Script to add new FusionAuth users
 └── README.md
 ```
+<<<<<<< HEAD
 
 ## License
 
 MIT
 
 >>>>>>> e784036 (Initial example auth setup)
+=======
+>>>>>>> 643b344 (feat: build frontend in top-level Dockerfile)

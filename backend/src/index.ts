@@ -1,17 +1,10 @@
 import express from 'express';
-import cors from 'cors';
 import path from 'path';
 import { config } from './config.js';
 import { sessionMiddleware } from './middleware/session.js';
 import authRoutes from './routes/auth.js';
 
 const app = express();
-
-// CORS configuration for development
-app.use(cors({
-  origin: config.isProduction ? false : 'http://localhost:3000',
-  credentials: true,
-}));
 
 app.use(express.json());
 
