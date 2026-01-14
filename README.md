@@ -112,8 +112,6 @@ A proof-of-concept TypeScript application demonstrating FusionAuth OIDC authenti
 
 ## FusionAuth Concepts
 
-If you're coming from Auth0, Okta, Keycloak, or similar IdPs, here's what you need to know about FusionAuth's mental model:
-
 ### Core Terminology Mapping
 
 | Other IdPs | FusionAuth | Notes |
@@ -124,7 +122,7 @@ If you're coming from Auth0, Okta, Keycloak, or similar IdPs, here's what you ne
 | Rules / Actions / Mappers | **Lambdas** | JavaScript functions to customize tokens, reconcile external IdP users, etc. |
 | Custom Attributes / User Metadata | **user.data** or **registration.data** | Unstructured JSON. Registration data is app-scoped; user data is global. |
 
-### Key Concepts in Depth
+### Key Concepts
 
 **Tenants**
 FusionAuth is multi-tenant by design. Each tenant has completely isolated users, applications, and configuration. Cross-tenant SSO is possible but opt-in. In this example, we create a separate `dev` tenant rather than using the default tenant—a best practice to avoid polluting the FusionAuth admin space.
@@ -134,7 +132,7 @@ This is the biggest conceptual difference from most IdPs:
 - An **Application** is the OAuth client configuration (client ID, secret, redirect URIs)
 - A **Registration** is a user's *membership* in that application, including app-specific roles and custom data
 
-Users without a registration for your application will be rejected at login (when `requireRegistration: true`). This gives you fine-grained control—a user can exist in FusionAuth but not have access to your specific app.
+Users without a registration for your application will be rejected at login (when `requireRegistration: true`). This gives you fine-grained control; a user can exist in FusionAuth but not have access to your specific app.
 
 ```
 User (global identity)
@@ -144,17 +142,13 @@ User (global identity)
 ```
 
 **Lambdas (Token Customization)**
-Lambdas are JavaScript functions that run at specific points in the auth lifecycle. This project uses a `JWTPopulate` lambda to add custom claims:
+Lambdas are JavaScript functions that run at specific points in the auth lifecycle. This project uses a `JWTPopulate` lambda to add a custom claim:
 
 ```javascript
 function populate(jwt, user, registration) {
   jwt.jurisdiction_id = registration.data.jurisdiction_id;
-  jwt.username = user.username;
-  delete jwt.preferred_username;
 }
 ```
-
-Lambda types include: `JWTPopulate`, `OpenIDReconcile`, `SAMLv2Reconcile`, `AppleReconcile`, etc.
 
 **Kickstart (Infrastructure as Code)**
 Kickstart is FusionAuth's declarative provisioning system. The `kickstart.json` file in this project bootstraps:
@@ -166,6 +160,8 @@ Kickstart is FusionAuth's declarative provisioning system. The `kickstart.json` 
 - Test users with registrations
 
 This runs automatically on first startup when `FUSIONAUTH_APP_KICKSTART_FILE` is set. Think of it as a migration that only runs once on an empty database.
+
+Use `docker compose down -v` to clear the FusionAuth volumes and wipe all of the Kickstart configuration.
 
 ### Implementation Notes
 
@@ -202,7 +198,7 @@ The OIDC approach shown here is portable and recommended when you only need auth
 
 ## Features
 
-- Authorization code flow with PKCE-ready implementation
+- Authorization code flow
 - Secure httpOnly session cookies (`auth-session`)
 - Protected client-side routes with React Router
 - State and nonce verification for CSRF protection
@@ -210,82 +206,14 @@ The OIDC approach shown here is portable and recommended when you only need auth
 
 ## Prerequisites
 
-- Node.js 18+ 
+- Node.js 20+ 
+- Docker (docker compose)
 - A running FusionAuth instance
 - A FusionAuth Application configured for OIDC
 
-## FusionAuth Configuration
-
-1. **Create an Application** in FusionAuth:
-   - Navigate to Applications → Add
-   - Set a name for your application
-
-2. **Configure OAuth Settings**:
-   - **Authorized redirect URLs**: `http://localhost:3000/api/auth/callback`
-   - **Authorized request origin URLs**: `http://localhost:3000`
-   - **Logout URL**: `http://localhost:3000`
-   - **Enabled grants**: Authorization Code
-
-3. **Note your credentials**:
-   - Client ID (from the Application details)
-   - Client Secret (from the Application's OAuth tab)
-   - Issuer URL (your FusionAuth URL, e.g., `http://localhost:9011`)
-
-## Setup
-
-### 1. Clone and install dependencies
-
-```bash
-# Install backend dependencies
-cd backend
-npm install
-
-# Install frontend dependencies
-cd ../frontend
-npm install
+### Start FustionAuth and the Example Application
 ```
-
-### 2. Configure environment variables
-
-Create a `.env` file in the `backend` directory:
-
-```env
-FUSIONAUTH_ISSUER=http://localhost:9011
-FUSIONAUTH_CLIENT_ID=your-client-id
-FUSIONAUTH_CLIENT_SECRET=your-client-secret
-CALLBACK_URL=http://localhost:3000/api/auth/callback
-SESSION_SECRET=your-session-secret-change-in-production
-FRONTEND_URL=http://localhost:3000
-PORT=3000
-```
-
-### 3. Run in development mode
-
-Start both servers in separate terminals:
-
-```bash
-# Terminal 1 - Backend (port 3000)
-cd backend
-npm run dev
-
-# Terminal 2 - Frontend (port 5173)
-cd frontend
-npm run dev
-```
-
-Access the app at `http://localhost:5173` (Vite dev server proxies API requests to backend).
-
-### 4. Run in production mode
-
-```bash
-# Build frontend
-cd frontend
-npm run build
-
-# Start backend (serves built frontend)
-cd ../backend
-npm run build
-npm start
+docker compose up
 ```
 
 Access the app at `http://localhost:3000`.
