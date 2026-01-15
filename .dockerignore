@@ -1,0 +1,38 @@
+# Dependencies
+node_modules
+frontend/node_modules
+backend/node_modules
+
+# Build outputs
+frontend/dist
+backend/dist
+backend/app-client
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Environment files
+.env
+backend/.env
+
+# Documentation
+*.md
+
+# Docker
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# FusionAuth local data
+fusionauth/
+
+# Misc
+.DS_Store
+*.log

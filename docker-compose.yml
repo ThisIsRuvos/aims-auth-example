@@ -1,0 +1,23 @@
+include:
+  - path: ./fusionauth/docker-compose.yml
+
+services:
+  aims-auth-example:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    stdin_open: true
+    ports:
+      - 3000:3000
+    volumes:
+      - ./backend/src:/app/src
+    environment:
+      - FUSIONAUTH_ISSUER=http://localhost:9011
+      - FUSIONAUTH_INTERNAL_ISSUER=http://fusionauth:9011
+      - FUSIONAUTH_CLIENT_ID=3f42e83b-175f-4dd7-948a-6e723cb1ad66
+      - FUSIONAUTH_CLIENT_SECRET=super-secret-client-secret-change-in-production
+      - CALLBACK_URL=http://localhost:3000/api/auth/callback
+      - SESSION_SECRET=dev-secret-change-in-production
+      - FRONTEND_URL=http://localhost:3000
+    depends_on:
+      - fusionauth

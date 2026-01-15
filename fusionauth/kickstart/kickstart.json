@@ -1,0 +1,354 @@
+{
+  "variables": {
+    "adminEmail": "admin@example.com",
+    "adminPassword": "password",
+    "apiKey": "4737ea8520bd454caabb7cb3d36e14bc1832c0d3f70a4189b82598670f11b1bd",
+    "clientSecret": "super-secret-client-secret-change-in-production",
+    "defaultTenantId": "d7d09513-a3f5-401c-9685-34ab6c552453",
+    "devTenantId": "20c781a8-8244-422b-ab76-0dd78a9f0876",
+    "aimsAppId": "3f42e83b-175f-4dd7-948a-6e723cb1ad66",
+    "jurisdictionFieldId": "75190598-f695-406c-9461-06064087500e",
+    "adminRegistrationFormId": "6584727e-266a-4708-9953-c88a0c13c02a",
+    "jwtPopulateLambdaId": "3919363c-938a-4648-9423-533758645152",
+    "rsaKeyId": "b1c2d3e4-f5a6-7890-bcde-f12345678901",
+    "themeId": "#{UUID()}",
+    "testUserIdDC": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "testUserIdCA": "f7735e3d-ea00-43af-adf6-8c7de82bf839",
+    "testUserIdFL": "c5422076-7954-4e95-a676-302769f528fb",
+    "testUserIdNY": "efae530d-0d23-43ee-bcca-18840463942e"
+  },
+  "apiKeys": [
+    {
+      "key": "#{apiKey}",
+      "description": "AIMS Auth Example API Key"
+    }
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "url": "/api/user/registration",
+      "body": {
+        "user": {
+          "email": "#{adminEmail}",
+          "password": "#{adminPassword}"
+        },
+        "registration": {
+          "applicationId": "#{FUSIONAUTH_APPLICATION_ID}",
+          "roles": [
+            "admin"
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/tenant/#{devTenantId}",
+      "body": {
+        "sourceTenantId": "#{defaultTenantId}",
+        "tenant": {
+          "name": "dev"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/form/field/#{jurisdictionFieldId}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "field": {
+          "name": "Jurisdiction",
+          "key": "registration.data.jurisdiction_id",
+          "type": "string",
+          "control": "text",
+          "description": "The jurisdiction ID for this user registration",
+          "required": true,
+          "confirm": false,
+          "options": [
+            "AK",
+            "AL",
+            "AR",
+            "AS",
+            "AZ",
+            "CA",
+            "CO",
+            "CT",
+            "DC",
+            "DE",
+            "FL",
+            "GA",
+            "GU",
+            "HI",
+            "IA",
+            "ID",
+            "IL",
+            "IN",
+            "KS",
+            "KY",
+            "LA",
+            "MA",
+            "MD",
+            "ME",
+            "MI",
+            "MN",
+            "MO",
+            "MP",
+            "MS",
+            "MT",
+            "NC",
+            "ND",
+            "NE",
+            "NH",
+            "NJ",
+            "NM",
+            "NV",
+            "NY",
+            "OH",
+            "OK",
+            "OR",
+            "PA",
+            "PR",
+            "RI",
+            "SC",
+            "SD",
+            "TN",
+            "TX",
+            "UT",
+            "VA",
+            "VI",
+            "VT",
+            "WA",
+            "WI",
+            "WV",
+            "WY"
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/form/#{adminRegistrationFormId}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "form": {
+          "name": "AIMS Admin Registration Form",
+          "type": "adminRegistration",
+          "steps": [
+            {
+              "fields": [
+                "#{jurisdictionFieldId}"
+              ],
+              "type": "collectData"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/lambda/#{jwtPopulateLambdaId}",
+      "body": {
+        "lambda": {
+          "name": "AIMS JWT Populate",
+          "type": "JWTPopulate",
+          "enabled": true,
+          "debug": false,
+          "body": "function populate(jwt, user, registration) { jwt.jurisdiction_id = registration.data.jurisdiction_id; }"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/key/generate/#{rsaKeyId}",
+      "body": {
+        "key": {
+          "algorithm": "RS256",
+          "name": "AIMS RS256 Signing Key",
+          "length": 2048
+        }
+      }
+    },
+    {
+      "method" : "POST",
+      "url" : "api/theme/#{themeId}",
+      "body" : {
+        "sourceThemeId" : "75a068fd-e94b-451a-9aeb-3ddb9a3b5987",
+        "theme" : {
+          "name" : "AIMS Auth Example Theme"
+        }
+      }
+    },
+    {
+      "method" : "PATCH",
+      "url" : "api/theme/#{themeId}",
+      "body" : {
+        "theme" : {
+          "stylesheet" : "@{theme.css}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/application/#{aimsAppId}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "application": {
+          "name": "AIMS Auth Example",
+          "tenantId": "#{devTenantId}",
+          "oauthConfiguration": {
+            "authorizedRedirectURLs": [
+              "http://localhost:3000/api/auth/callback"
+            ],
+            "authorizedOriginURLs": [
+              "http://localhost:3000"
+            ],
+            "clientId": "#{aimsAppId}",
+            "clientSecret": "#{clientSecret}",
+            "enabledGrants": [
+              "authorization_code",
+              "refresh_token"
+            ],
+            "generateRefreshTokens": true,
+            "logoutURL": "http://localhost:3000",
+            "requireClientAuthentication": true,
+            "requireRegistration": true
+          },
+          "registrationConfiguration": {
+            "enabled": false
+          },
+          "jwtConfiguration": {
+            "enabled": true,
+            "accessTokenKeyId": "#{rsaKeyId}",
+            "idTokenKeyId": "#{rsaKeyId}",
+            "timeToLiveInSeconds": 3600
+          },
+          "loginConfiguration": {
+            "allowTokenRefresh": true,
+            "generateRefreshTokens": true,
+            "requireAuthentication": true
+          },
+          "lambdaConfiguration": {
+            "accessTokenPopulateId": "#{jwtPopulateLambdaId}",
+            "idTokenPopulateId": "#{jwtPopulateLambdaId}"
+          }
+        }
+      }
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/tenant/#{defaultTenantId}",
+      "body": {
+        "tenant": {
+          "themeId": "#{themeId}"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/user/#{testUserIdDC}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "user": {
+          "email": "anybode@example.com",
+          "fullName": "Any Bode",
+          "password": "password",
+          "passwordChangeRequired": false,
+          "username": "anybode"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/user/#{testUserIdCA}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "user": {
+          "email": "paigeturner@example.com",
+          "fullName": "Paige Turner",
+          "password": "password",
+          "passwordChangeRequired": false,
+          "username": "paigeturner"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/user/#{testUserIdFL}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "user": {
+          "email": "chipmunk@example.com",
+          "fullName": "Chip Munk",
+          "password": "password",
+          "passwordChangeRequired": false,
+          "username": "chipmunk"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/user/#{testUserIdNY}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "user": {
+          "email": "marshamellow@example.com",
+          "fullName": "Marsha Mellow",
+          "password": "password",
+          "passwordChangeRequired": false,
+          "username": "marshamellow"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/user/registration/#{testUserIdDC}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "registration": {
+          "applicationId": "#{aimsAppId}",
+          "data": {
+            "jurisdiction_id": "DC"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/user/registration/#{testUserIdCA}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "registration": {
+          "applicationId": "#{aimsAppId}",
+          "data": {
+            "jurisdiction_id": "CA"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/user/registration/#{testUserIdFL}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "registration": {
+          "applicationId": "#{aimsAppId}",
+          "data": {
+            "jurisdiction_id": "FL"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/user/registration/#{testUserIdNY}",
+      "tenantId": "#{devTenantId}",
+      "body": {
+        "registration": {
+          "applicationId": "#{aimsAppId}",
+          "data": {
+            "jurisdiction_id": "NY"
+          }
+        }
+      }
+    }
+  ]
+}
