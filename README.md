@@ -206,15 +206,17 @@ The OIDC approach shown here is portable and recommended when you only need auth
 
 ## Prerequisites
 
-- Node.js 20+ 
 - Docker (docker compose)
-- A running FusionAuth instance
-- A FusionAuth Application configured for OIDC
+- A running FusionAuth instance (if connecting to AIMS FusionAuth SaaS instance)
 
 ### Start FustionAuth and the Example Application
-```
-docker compose up
-```
+
+1. Clone this project
+
+2. Build/start the Docker Compose stack consisting of FusionAuth and the AIMS Authentication Example app.
+   ```shell
+   docker compose up
+   ```
 
 Access the app at `http://localhost:3000`.
 
@@ -240,7 +242,7 @@ The `./fusionauth/kickstart/kickstart.json` file sets up 5 users on the initial 
 
 Since self-registration is disabled, users must be created via the Admin UI, API, or the provided script.
 
-Due to licensing limitations for local development, it is easiest to create additional users 
+Due to licensing limitations for local development, it is easiest to create additional users via the `./scripts/add-user.sh` script as detailed below.
 
 **Using the add-user script:**
 
@@ -259,21 +261,15 @@ chmod +x scripts/add-user.sh
 ```
 
 **Required environment variables** (use defaults from script or export):
-- `FUSIONAUTH_API_KEY` - API key from FusionAuth Admin UI (Settings → API Keys)
-- `FUSIONAUTH_ISSUER` - FusionAuth URL (default: `http://localhost:9011`)
-- `FUSIONAUTH_TENANT_ID` - Tenant ID (default: `20c781a8-8244-422b-ab76-0dd78a9f0876` for dev tenant)
-- `FUSIONAUTH_APPLICATION_ID` - Application ID (default: `3f42e83b-175f-4dd7-948a-6e723cb1ad66`)
+- `FUSIONAUTH_API_KEY`
+- `FUSIONAUTH_ISSUER`
+- `FUSIONAUTH_TENANT_ID`
+- `FUSIONAUTH_APPLICATION_ID`
 
 The script will:
 1. Create a user in FusionAuth
 2. Register the user to the application with the specified `jurisdiction_id`
-3. Make the user ready to authenticate
-
-**Note:** You can export variables directly:
-```bash
-export FUSIONAUTH_API_KEY="your-api-key-here"
-./scripts/add-user.sh
-```
+3. Make the user active for authentication
 
 ## Project Structure
 
@@ -305,6 +301,8 @@ aims-auth-example/
 │   └── vite.config.ts
 ├── scripts/
 │   └── add-user.sh      # Script to add new FusionAuth users
+└── docker-compose.yml   # Compose file for spinning up the project
+└── Dockerfile           # Build instructions for the example application
 └── README.md
 ```
 <<<<<<< HEAD
